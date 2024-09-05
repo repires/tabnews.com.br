@@ -26,6 +26,7 @@
     "node-pg-migrate": "9.0.0",
     "nodemailer": "10.1.0",
     "nprogress": "0.2.0",
+    "otpauth": "9.4.1",
     "parse-link-header": "2.0.0",
     "pg": "8.23.1",
     "react": "19.3.0",
