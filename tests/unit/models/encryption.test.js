@@ -47,16 +47,16 @@ describe('Encryption', () => {
       const tamperedChar = lastChar === 'a' ? 'b' : 'a';
       const tamperedSecret = encryptedSecret.slice(0, -1) + tamperedChar;
 
-      expect.assertions(4);
+      const decryptTamperedSecret = () => encryption.decryptData(tamperedSecret);
 
-      try {
-        encryption.decryptData(tamperedSecret);
-      } catch (error) {
-        expect(error).toBeInstanceOf(InternalServerError);
-        expect(error.name).toBe('InternalServerError');
-        expect(error.message).toBe('Não foi possível descriptografar o dado. A verificação de integridade falhou.');
-        expect(error.errorLocationCode).toBe('MODEL:ENCRYPTION:DECRYPT_DATA:INTEGRITY_CHECK_FAILED');
-      }
+      expect(decryptTamperedSecret).toThrow(InternalServerError);
+      expect(decryptTamperedSecret).toThrow(
+        expect.objectContaining({
+          name: 'InternalServerError',
+          message: 'Não foi possível descriptografar o dado. A verificação de integridade falhou.',
+          errorLocationCode: 'MODEL:ENCRYPTION:DECRYPT_DATA:INTEGRITY_CHECK_FAILED',
+        }),
+      );
     });
   });
 });
