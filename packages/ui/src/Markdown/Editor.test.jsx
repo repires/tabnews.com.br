@@ -145,7 +145,7 @@ describe('ui', () => {
         ['ordered', orderedListIcon, '1. a\n2. b\n3. c'],
         ['task', taskListIcon, '- [ ] a\n- [ ] b\n- [ ] c'],
       ])('toggle the %s list of the selected lines', async (_, icon, list) => {
-        const { container } = await renderEditor();
+        const { container } = await renderEditor(focusableEditor);
 
         selectLines(container, 'a\nb\nc');
         await click(container, icon);
@@ -160,7 +160,7 @@ describe('ui', () => {
       });
 
       it('toggle the list of the line of the cursor when nothing is selected', async () => {
-        const { container } = await renderEditor();
+        const { container } = await renderEditor(focusableEditor);
 
         codeMirror(container).setValue('a\n- b\nc');
         codeMirror(container).setCursor({ line: 1, ch: 1 });
@@ -170,7 +170,7 @@ describe('ui', () => {
       });
 
       it('turn a list into another one instead of nesting it', async () => {
-        const { container } = await renderEditor();
+        const { container } = await renderEditor(focusableEditor);
 
         selectLines(container, '- a\n- [x] b\n3. c');
         await click(container, orderedListIcon);
@@ -183,7 +183,7 @@ describe('ui', () => {
       });
 
       it('complete a selection that is only partly the list, without doubling its markers', async () => {
-        const { container } = await renderEditor();
+        const { container } = await renderEditor(focusableEditor);
 
         selectLines(container, '- a\nb\n- c');
         await click(container, unorderedListIcon);
@@ -192,7 +192,7 @@ describe('ui', () => {
       });
 
       it('keep the indentation and the blank lines of a list they remove', async () => {
-        const { container } = await renderEditor();
+        const { container } = await renderEditor(focusableEditor);
 
         selectLines(container, '  - a\n\n  * b');
         await click(container, unorderedListIcon);
@@ -201,7 +201,7 @@ describe('ui', () => {
       });
 
       it('toggle a list on a line that holds a U+2028 line separator, which CodeMirror keeps inside the line', async () => {
-        const { container } = await renderEditor();
+        const { container } = await renderEditor(focusableEditor);
 
         selectLines(container, 'a b');
         await click(container, unorderedListIcon);
@@ -214,7 +214,7 @@ describe('ui', () => {
       });
 
       it('toggle the list of a very long line', async () => {
-        const { container } = await renderEditor();
+        const { container } = await renderEditor(focusableEditor);
         const longLine = 'a'.repeat(50000);
 
         selectLines(container, longLine);
@@ -228,7 +228,7 @@ describe('ui', () => {
       });
 
       it('leave the other buttons that change whole lines as bytemd made them', async () => {
-        const { container } = await renderEditor();
+        const { container } = await renderEditor(focusableEditor);
 
         selectLines(container, 'a');
         await click(container, quoteIcon);
