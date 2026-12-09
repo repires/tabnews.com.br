@@ -140,3 +140,7 @@ terraform.rc
 
 yarn.*
 .tool-versions
+
+# Playwright
+/test-results/
+/playwright-report/
