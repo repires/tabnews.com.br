@@ -126,5 +126,48 @@ describe('GET /api/v1/notifications', () => {
       expect.soft(responseBody.pagination.currentPage).toBe(1);
       expect.soft(responseBody.pagination.totalRows).toBe(3);
     });
+
+    test('200 - Retrieving the notification created by a reply to their content', async () => {
+      const contentOwner = await orchestrator.createUser();
+      await orchestrator.activateUser(contentOwner);
+      const contentOwnerSession = await orchestrator.createSession(contentOwner);
+      const rootContent = await orchestrator.createContent({
+        owner_id: contentOwner.id,
+        title: 'Conteúdo que vai receber uma resposta',
+        status: 'published',
+      });
+
+      const replyAuthor = await orchestrator.createUser();
+      await orchestrator.activateUser(replyAuthor);
+      const replyAuthorSession = await orchestrator.createSession(replyAuthor);
+
+      const replyResponse = await fetch(`${orchestrator.webserverUrl}/api/v1/contents`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          cookie: `session_id=${replyAuthorSession.token}`,
+        },
+        body: JSON.stringify({ parent_id: rootContent.id, body: 'Resposta ao conteúdo.', status: 'published' }),
+      });
+      const reply = await replyResponse.json();
+
+      expect.soft(replyResponse.status).toBe(201);
+
+      const response = await fetch(`${orchestrator.webserverUrl}/api/v1/notifications`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          cookie: `session_id=${contentOwnerSession.token}`,
+        },
+      });
+
+      const responseBody = await response.json();
+
+      expect.soft(response.status).toBe(200);
+      expect(responseBody.rows).toHaveLength(1);
+      expect(responseBody.rows[0].type).toBe('content:created');
+      expect(responseBody.rows[0].entity_id).toBe(reply.id);
+      expect(responseBody.rows[0].read).toBe(false);
+    });
   });
 });
