@@ -196,13 +196,12 @@ describe('POST /api/v1/sessions', () => {
       expect(sessionObjectInDatabase.user_id).toStrictEqual(defaultUser.id);
 
       const parsedCookiesFromResponse = orchestrator.parseSetCookies(response);
-      expect(parsedCookiesFromResponse.session_id).toStrictEqual({
-        httpOnly: true,
-        maxAge: 60 * 60 * 24 * 30,
-        name: 'session_id',
-        path: '/',
-        value: responseBody.token,
-      });
+      expect(parsedCookiesFromResponse.session_id.name).toBe('session_id');
+      expect(parsedCookiesFromResponse.session_id.value).toBe(responseBody.token);
+      expect(parsedCookiesFromResponse.session_id.maxAge).toBe(60 * 60 * 24 * 30);
+      expect(parsedCookiesFromResponse.session_id.path).toBe('/');
+      expect(parsedCookiesFromResponse.session_id.httpOnly).toBe(true);
+      expect(parsedCookiesFromResponse.session_id.sameSite).toBe('Lax');
     });
 
     test('Using a valid email and password with TOTP enabled and not sending TOTP token but a invalid recovery code', async () => {
