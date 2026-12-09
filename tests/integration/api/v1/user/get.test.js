@@ -1,5 +1,6 @@
 import { version as uuidVersion } from 'uuid';
 
+import user from 'models/user';
 import { defaultTabCashForAdCreation, relevantBody } from 'tests/constants-for-tests';
 import orchestrator from 'tests/orchestrator.js';
 import RequestBuilder from 'tests/request-builder';
@@ -180,6 +181,13 @@ describe('GET /api/v1/user', () => {
       expect(parsedCookiesFromGet.session_id.maxAge).toBe(-1);
       expect(parsedCookiesFromGet.session_id.path).toBe('/');
       expect(parsedCookiesFromGet.session_id.httpOnly).toBe(true);
+      expect(parsedCookiesFromGet.session_id.sameSite).toBe('Lax');
+      expect(parsedCookiesFromGet.has_session.name).toBe('has_session');
+      expect(parsedCookiesFromGet.has_session.value).toBe('1');
+      expect(parsedCookiesFromGet.has_session.maxAge).toBe(-1);
+      expect(parsedCookiesFromGet.has_session.path).toBe('/');
+      expect(parsedCookiesFromGet.has_session.httpOnly).toBeUndefined();
+      expect(parsedCookiesFromGet.has_session.sameSite).toBe('Lax');
 
       const sessionObject = await orchestrator.findSessionByToken(userRequestBuilder.sessionObject.token);
       expect(sessionObject).toBeUndefined();
@@ -221,6 +229,13 @@ describe('GET /api/v1/user', () => {
         expect(parsedCookiesFromGet.session_id.maxAge).toBe(60 * 60 * 24 * 30);
         expect(parsedCookiesFromGet.session_id.path).toBe('/');
         expect(parsedCookiesFromGet.session_id.httpOnly).toBe(true);
+        expect(parsedCookiesFromGet.session_id.sameSite).toBe('Lax');
+        expect(parsedCookiesFromGet.has_session.name).toBe('has_session');
+        expect(parsedCookiesFromGet.has_session.value).toBe('1');
+        expect(parsedCookiesFromGet.has_session.maxAge).toBe(60 * 60 * 24 * 30);
+        expect(parsedCookiesFromGet.has_session.path).toBe('/');
+        expect(parsedCookiesFromGet.has_session.httpOnly).toBeUndefined();
+        expect(parsedCookiesFromGet.has_session.sameSite).toBe('Lax');
 
         const sessionObjectAfterRenew = await orchestrator.findSessionByToken(userRequestBuilder.sessionObject.token);
         expect(sessionObjectBeforeRenew).toStrictEqual(userRequestBuilder.sessionObject);
@@ -266,6 +281,13 @@ describe('GET /api/v1/user', () => {
         expect(parsedCookiesFromGet.session_id.maxAge).toBe(60 * 60 * 24 * 30);
         expect(parsedCookiesFromGet.session_id.path).toBe('/');
         expect(parsedCookiesFromGet.session_id.httpOnly).toBe(true);
+        expect(parsedCookiesFromGet.session_id.sameSite).toBe('Lax');
+        expect(parsedCookiesFromGet.has_session.name).toBe('has_session');
+        expect(parsedCookiesFromGet.has_session.value).toBe('1');
+        expect(parsedCookiesFromGet.has_session.maxAge).toBe(60 * 60 * 24 * 30);
+        expect(parsedCookiesFromGet.has_session.path).toBe('/');
+        expect(parsedCookiesFromGet.has_session.httpOnly).toBeUndefined();
+        expect(parsedCookiesFromGet.has_session.sameSite).toBe('Lax');
 
         const sessionObjectAfterRenew = await orchestrator.findSessionByToken(userRequestBuilder.sessionObject.token);
         expect(sessionObjectAfterRenew.id).toBe(sessionObjectBeforeRenew.id);
@@ -345,6 +367,9 @@ describe('GET /api/v1/user', () => {
         expect(postRewardUser.tabcoins).toBe(defaultTestRewardValue);
         expect(postRewardUser.tabcash).toBe(0);
         expect(postRewardUser.updated_at).toBe(defaultUser.updated_at.toISOString());
+
+        const userInDatabase = await user.findOneById(defaultUser.id);
+        expect(userInDatabase.rewarded_at.getTime()).toBeGreaterThanOrEqual(new Date().setUTCHours(0, 0, 0, 0));
       });
 
       test('Should deduplicate simultaneous rewards', async () => {
@@ -410,6 +435,11 @@ describe('GET /api/v1/user', () => {
         expect(postRewardUser.tabcoins).toBe(0);
         expect(postRewardUser.tabcash).toBe(0);
         expect(postRewardUser.updated_at).toBe(defaultUser.updated_at.toISOString());
+
+        // Even without tabcoins to grant, the user must be marked as rewarded to
+        // avoid recalculating the reward on every request for the rest of the day.
+        const userInDatabase = await user.findOneById(defaultUser.id);
+        expect(userInDatabase.rewarded_at.getTime()).toBeGreaterThanOrEqual(new Date().setUTCHours(0, 0, 0, 0));
       });
 
       test('Should not reward if user has negative prestige', async () => {
