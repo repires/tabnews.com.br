@@ -153,28 +153,21 @@ describe('POST /api/v1/images/upload', () => {
       expect(responseBody.url).toMatch(/^https?:\/\//);
     });
 
-    test('Should return 500 when IMGBB_API_KEY is not configured', async () => {
-      const originalKey = process.env.IMGBB_API_KEY;
-      delete process.env.IMGBB_API_KEY;
+    // The key is read by the Next.js server process, so the test runs only when it is not configured there.
+    test.skipIf(process.env.IMGBB_API_KEY)('Should return 500 when IMGBB_API_KEY is not configured', async () => {
+      const requestBuilder = new RequestBuilder('/api/v1/images/upload');
+      await requestBuilder.buildUser();
 
-      try {
-        const requestBuilder = new RequestBuilder('/api/v1/images/upload');
-        await requestBuilder.buildUser();
+      const { response, responseBody } = await requestBuilder.post({
+        image: smallestGifBase64,
+      });
 
-        const { response, responseBody } = await requestBuilder.post({
-          image: smallestGifBase64,
-        });
-
-        expect.soft(response.status).toBe(500);
-        expect.soft(responseBody.status_code).toBe(500);
-        expect(responseBody.name).toBe('InternalServerError');
-        expect(responseBody.message).toBe('Chave da API do ImgBB não configurada.');
-        expect(responseBody.error_location_code).toBe('CONTROLLER:IMAGES:UPLOAD:API_KEY_NOT_CONFIGURED');
-      } finally {
-        if (originalKey) {
-          process.env.IMGBB_API_KEY = originalKey;
-        }
-      }
+      expect.soft(response.status).toBe(500);
+      expect.soft(responseBody.status_code).toBe(500);
+      expect(responseBody.name).toBe('InternalServerError');
+      expect(responseBody.message).toBe('Um erro interno não esperado aconteceu.');
+      expect(responseBody.action).toBe("Informe ao suporte o valor encontrado no campo 'error_id'.");
+      expect(responseBody.error_location_code).toBe('CONTROLLER:IMAGES:UPLOAD:API_KEY_NOT_CONFIGURED');
     });
   });
 });
