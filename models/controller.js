@@ -36,16 +36,15 @@ function onNoMatchHandler(request, response) {
   }
 
   injectRequestMetadata(request);
-  const publicErrorObject = new MethodNotAllowedError({
-    message: `Método "${request.method}" não permitido para "${request.url}".`,
-    action: 'Utilize um método HTTP válido para este recurso.',
-    requestId: request.context?.requestId || uuidV4(),
-  });
 
-  const privateErrorObject = { ...publicErrorObject, context: { ...request.context } };
-  logger.info(snakeize(privateErrorObject));
-
-  return errorResponse(response, publicErrorObject.statusCode, snakeize(publicErrorObject));
+  return onErrorHandler(
+    new MethodNotAllowedError({
+      message: `Método "${request.method}" não permitido para "${request.url}".`,
+      action: 'Utilize um método HTTP válido para este recurso.',
+    }),
+    request,
+    response,
+  );
 }
 
 function onErrorHandler(error, request, response) {
@@ -60,8 +59,7 @@ function onErrorHandler(error, request, response) {
   ) {
     const publicErrorObject = { ...error, requestId: request.context.requestId };
 
-    const privateErrorObject = { ...publicErrorObject, context: { ...request.context } };
-    logger.info(snakeize(privateErrorObject));
+    logger.info({ err: error, context: clearContext(request.context) });
 
     return errorResponse(response, error.statusCode, snakeize(publicErrorObject));
   }
@@ -74,22 +72,19 @@ function onErrorHandler(error, request, response) {
   });
 
   const ErrorClass = error instanceof ServiceError ? ServiceError : InternalServerError;
-  const privateErrorObject = {
-    ...new ErrorClass({
-      message: error.message,
-      action: error.action,
-      statusCode: error.statusCode,
-      errorId: error.errorId,
-      errorLocationCode: error.errorLocationCode,
-      databaseErrorCode: error.databaseErrorCode,
-      requestId: request.context?.requestId,
-    }),
+  const privateError = new ErrorClass({
+    message: error.message,
+    action: error.action,
+    statusCode: error.statusCode,
+    errorId: publicErrorObject.errorId,
+    errorLocationCode: error.errorLocationCode,
+    databaseErrorCode: error.databaseErrorCode,
     cause: error.cause,
     stack: error.stack,
-    context: { ...request.context, ...error.context },
-  };
+    context: error.context,
+  });
 
-  logger.error(snakeize(privateErrorObject));
+  logger.error({ err: privateError, context: clearContext(request.context) });
 
   return errorResponse(response, publicErrorObject.statusCode, snakeize(publicErrorObject));
 }
@@ -186,17 +181,18 @@ function clearContext(context) {
   return cleanContext;
 }
 
-function injectPaginationHeaders(pagination, endpoint, request, response) {
+function injectPaginationHeaders(pagination, acceptedParams, request, response) {
   const links = [];
-  const baseUrl = `${webserver.host}${endpoint}`;
+  const { pathname } = new URL(request.url, webserver.host);
+  const baseUrl = `${webserver.host}${pathname}`;
 
   const searchParams = new URLSearchParams();
 
-  const acceptedParams = ['strategy', 'with_root', 'with_children', 'page', 'per_page'];
+  [...acceptedParams, 'page', 'per_page'].forEach((param) => {
+    const value = request.query[param];
 
-  acceptedParams.forEach((param) => {
-    if (request?.query?.[param] !== undefined) {
-      searchParams.set(param, request.query[param]);
+    if (value !== undefined) {
+      searchParams.set(param, Array.isArray(value) ? value.join(',') : value);
     }
   });
 
@@ -220,6 +216,21 @@ function injectPaginationHeaders(pagination, endpoint, request, response) {
   response.setHeader('X-Pagination-Total-Rows', pagination.totalRows);
 }
 
+function assertJsonContentType(request) {
+  const contentType = request.headers['content-type'];
+  const mediaType = contentType?.split(';')[0].trim().toLowerCase();
+  const hasBody = Number(request.headers['content-length']) > 0 || !!request.headers['transfer-encoding'];
+
+  if ((mediaType || hasBody) && mediaType !== 'application/json') {
+    throw new ValidationError({
+      message: 'O "Content-Type" enviado não é suportado.',
+      action: 'Envie os dados no formato JSON com o header "Content-Type: application/json".',
+      statusCode: 415,
+      errorLocationCode: 'MODEL:CONTROLLER:ASSERT_JSON_CONTENT_TYPE:UNSUPPORTED_CONTENT_TYPE',
+    });
+  }
+}
+
 const handlerOptions = {
   onNoMatch: onNoMatchHandler,
   onError: onErrorHandler,
@@ -230,4 +241,5 @@ export default Object.freeze({
   injectRequestMetadata,
   logRequest,
   injectPaginationHeaders,
+  assertJsonContentType,
 });

@@ -125,7 +125,7 @@ describe('POST /api/v1/favorites', () => {
 
       expect.soft(response3.response.status).toBe(400);
 
-      expect.soft(response3.responseBody.message).toStrictEqual('Este conteúdo já foi salvo anteriormente.');
+      expect.soft(response3.responseBody.message).toBe('Este conteúdo já foi salvo anteriormente.');
     });
   });
 });

@@ -1,0 +1,40 @@
+{
+  "name": "@tabnews/infra",
+  "version": "4.3.0",
+  "description": "TabNews Infra",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "files": [
+    "src",
+    "!src/**/*.test.js"
+  ],
+  "scripts": {
+    "test": "vitest --root ../.. watch \"$PWD\"",
+    "test:run": "vitest --root ../.. run \"$PWD\"",
+    "lint": "eslint . && prettier --check .",
+    "format": "eslint --fix . && prettier --write ."
+  },
+  "dependencies": {
+    "@vercel/functions": "3.9.11",
+    "pino": "10.4.0",
+    "pino-abstract-transport": "3.0.0"
+  },
+  "peerDependencies": {
+    "@tabnews/helpers": ">=4.0.0"
+  },
+  "author": "TabNews",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/filipedeschamps/tabnews.com.br",
+    "directory": "packages/infra"
+  },
+  "keywords": [
+    "tabnews",
+    "infra"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

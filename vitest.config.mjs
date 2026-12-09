@@ -2,14 +2,14 @@ import defineConfig from '@tabnews/config/vitest';
 import { config } from 'dotenv';
 import { defaultExclude } from 'vitest/config';
 
-config();
+config({ quiet: true, path: ['.env.local', '.env'] });
 
 export default defineConfig({
   test: {
-    server: { deps: { inline: ['@tabnews/ui'] } },
+    server: { deps: { inline: ['@tabnews/ui', '@primer/react'] } },
     isolate: false,
     setupFiles: ['tests/setup.js'],
-    workspace: [
+    projects: [
       {
         extends: true,
         test: {
@@ -21,7 +21,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          exclude: ['**/integration/**', '**/interface/**', ...defaultExclude],
+          isolate: true,
+          exclude: ['**/integration/**', '**/interface/**', 'packages/**', ...defaultExclude],
         },
       },
       {
@@ -29,7 +30,17 @@ export default defineConfig({
         test: {
           name: 'ui',
           environment: 'jsdom',
-          include: ['**/interface/**/*.{test,spec}.{js,ts}'],
+          include: ['**/interface/**/*.{test,spec}.{js,jsx,ts,tsx}'],
+          exclude: ['packages/**', ...defaultExclude],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'packages',
+          environment: 'jsdom',
+          include: ['packages/**/*.{test,spec}.{js,jsx,ts,tsx}'],
+          isolate: true,
         },
       },
     ],

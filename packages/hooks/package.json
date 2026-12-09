@@ -1,0 +1,37 @@
+{
+  "name": "@tabnews/hooks",
+  "version": "4.3.0",
+  "description": "TabNews Hooks",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "sideEffects": false,
+  "files": [
+    "src",
+    "!src/**/*.test.js"
+  ],
+  "scripts": {
+    "test": "vitest --root ../.. watch \"$PWD\"",
+    "test:run": "vitest --root ../.. run \"$PWD\"",
+    "lint": "eslint . && prettier --check .",
+    "format": "eslint --fix . && prettier --write ."
+  },
+  "peerDependencies": {
+    "@tabnews/helpers": ">=4.0.0",
+    "react": "^18.2.0 || ^19.0.0"
+  },
+  "author": "TabNews",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/filipedeschamps/tabnews.com.br",
+    "directory": "packages/hooks"
+  },
+  "keywords": [
+    "tabnews",
+    "hooks"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

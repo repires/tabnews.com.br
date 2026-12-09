@@ -1,15 +1,19 @@
 module.exports = {
-  transpilePackages: ['@primer/react', '@tabnews/ui', '@tabnews/forms'],
+  agentRules: false,
+  poweredByHeader: false,
+  transpilePackages: [
+    '@primer/react',
+    '@tabnews/ui',
+    '@tabnews/forms',
+    '@tabnews/helpers',
+    '@tabnews/hooks',
+    '@tabnews/infra',
+  ],
   experimental: {
     scrollRestoration: true,
   },
-  // Workaround: https://github.com/vercel/next.js/issues/51478#issuecomment-2095745187
-  pageExtensions: ['public.js', 'workaround.js'],
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   compiler: {
-    styledComponents: true,
+    styledJsx: true,
   },
   redirects() {
     return [
@@ -56,10 +60,6 @@ module.exports = {
         source: '/recentes/rss',
         destination: '/api/v1/contents/rss',
       },
-      {
-        source: '/api/v1/analytics',
-        destination: `${process.env.NEXT_PUBLIC_UMAMI_ENDPOINT}/api/send`,
-      },
     ];
   },
   headers() {
@@ -69,6 +69,10 @@ module.exports = {
       {
         key: 'X-DNS-Prefetch-Control',
         value: 'on',
+      },
+      {
+        key: 'X-Powered-By',
+        value: 'PHP/8.3.0',
       },
       {
         key: 'Strict-Transport-Security',
@@ -106,17 +110,22 @@ module.exports = {
         headers: securityHeaders,
       },
 
+      // O caminho do KaTeX é versionado, então o conteúdo nunca muda para uma mesma URL
+      {
+        source: '/katex/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+
       // ENABLES CORS
       {
         source: '/api/:path*',
         headers: [
-          { key: 'Access-Control-Allow-Credentials', value: 'true' },
           { key: 'Access-Control-Allow-Origin', value: '*' },
           { key: 'Access-Control-Allow-Methods', value: 'GET,OPTIONS,PATCH,DELETE,POST,PUT' },
           {
             key: 'Access-Control-Allow-Headers',
             value:
-              'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version',
+              'X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version',
           },
         ],
       },
